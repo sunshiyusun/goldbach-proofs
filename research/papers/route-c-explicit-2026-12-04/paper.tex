@@ -1,0 +1,290 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\e}{\varepsilon}
+\newcommand{\ph}{\varphi}
+\newcommand{\EH}{\mathrm{EH}}
+\newcommand{\EHu}{\mathrm{EH}_{\mu}}
+\newcommand{\dEH}{\mathrm{dEH}}
+\newcommand{\dEHlog}{\mathrm{dEH}_{\mu,\log}}
+\newcommand{\Ll}{\Lambda}
+\newcommand{\mob}{\mu}
+\newcommand{\SZ}{\mathfrak{S}}
+\newcommand{\bA}{\mathcal{A}}
+\title{Explicit conditional reductions for binary Goldbach:\\ the $L^1$ form, the diagonal cut, and why the last step needs a new theorem}
+\author{local research note, Open Conjecture Platform (GitHub: sunshiyusun)}
+\date{4 December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We give a precise, machine-checked formulation of the Huang--Li conditional route to binary Goldbach (arXiv:2005.03811) and of the diagonal variant introduced by Cantarini (arXiv:2607.09110, Theorem~7). The two hypotheses are stated in the $L^1$-over-moduli form actually consumed by the argument, and we record the elementary but decisive fact that an $L^1$ aggregate is equivalent to a signed bound uniform over all bounded weights, while a single signed bound is not enough. We then analyse why no published theorem supplies the hypotheses at the required levels. On the $\Ll$-side, the needed object is an $L^1$-over-$q$ estimate at level $1/2+\eta$ with constants independent of the residue class; the Assing--Blomer--Li theorem gives a signed cross-$q$ aggregate, the Bombieri--Friedlander--Iwaniec range theorem stops at $N^{0.400117}(\log N)^{28}$, their weight-class theorem requires well-factorable weights, and their main theorem misses the quality by about sixty orders of magnitude at $A=10$. On the twisted side, the needed object is an unweighted, translation-consistent $N/\log^A N$ estimate at level $1/2-\eta$; the available weighted average is only $N^{2-\e}$. We also record why the Friedlander--Granville range restriction does not refute the level $1/2+\eta$ hypothesis, why averaged Chowla does not localize, and where the two logarithmic conventions used in the literature diverge. None of this proves Goldbach. It is a negative result about the current toolkit and a precise reduction that a new analytic theorem would have to feed.
+\end{abstract}
+
+\section{Introduction}
+
+The binary Goldbach conjecture asserts that every even integer $N\ge 4$ is a sum of two primes. Hardy and Littlewood reduced the weighted count
+\[
+  \tilde r(N)\;=\;\sum_{n<N}\Ll(n)\,\Ll(N-n)
+\]
+to a main term $\SZ(N)N$ plus an error term, where $\SZ(N)$ is the singular series. Vinogradov proved the ternary analogue; Chen proved that every large even $N$ is $p_1+p_2$ with $p_2$ having at most two prime factors; and explicit versions of the circle method give Goldbach for all $N$ in large ranges under various zero-free hypotheses. No unconditional proof is known.
+
+Huang and Li \cite{HL} proved a conditional reduction whose hypotheses are averages over arithmetic progressions: a suitable Elliott--Halberstam type statement for $\Ll$, written in an $L^1$-over-moduli form, plus a twisted analogue for $\Ll(n)\mob(N-n)$. Their Corollary~1 states that if, for some $0<\theta<1$ and $\e>0$,
+\[
+  \EH\bigl(N^{\theta}(\log N)^{12+\e}\bigr)\quad\text{and}\quad \EHu\bigl(N^{1-\theta}\bigr)
+\]
+hold in the sense of Section~\ref{sec:hyp}, then binary Goldbach holds for all sufficiently large even integers. The main theorem of \cite{HL} uses the convention $(\log N)^{2A+8}$ instead of $(\log N)^{12+\e}$; we return to the difference in \S\ref{sec:conv}.
+
+Cantarini \cite{Can} later observed that the residue-class uniformity in the $\Ll$-side is not needed in the form it is usually stated: it suffices to control the single class $a\equiv N\pmod q$, provided the twisted side is controlled with a logarithmic weight. This turns the $\Ll$-side hypothesis from a supremum over all reduced classes into a diagonal sum, which is materially weaker.
+
+\paragraph{What this note does.} We do three things. First, we fix the statements: Definitions~\ref{def:eh}--\ref{def:diagtwist} are the exact $L^1$ forms, transcribed from the sources, and Theorem~\ref{thm:HL} and Theorem~\ref{thm:cant} are the two conditional reductions used. Second, we record the shape facts that explain why the hypotheses cannot be replaced by their signed or $L^2$ counterparts (Propositions~\ref{prop:l1eq}, \ref{prop:notl1}, Remark~\ref{rem:cs}). Third, we give a quantitative account of the gap: Section~\ref{sec:known} lists what each published theorem supplies and what it is short of, and Section~\ref{sec:gap} isolates the single analytic statement that would close the route, in both its a-uniform and diagonal forms. Section~\ref{sec:neg} records negative results and falsification attempts. Section~\ref{sec:formal} describes the Lean~4 formalization. The note contains no new analytic estimate; its content is the reduction, the shape lemmas, and the bookkeeping of the gap.
+
+\paragraph{Conventions.} $\Ll$ is the von Mangoldt function, $\mob$ the M\"obius function, $\ph$ Euler's totient, $\ll_A$ means that the implied constant depends only on $A$, and $\log$ is the natural logarithm. All sums over $n$ are over positive integers, and $n\equiv a\pmod q$ always means $q\ge 2$ and $(a,q)=1$ unless stated otherwise.
+
+\section{The hypotheses}\label{sec:hyp}
+
+\begin{definition}[$\EH$ in $L^1$ form]\label{def:eh}
+For $\theta>0$ and $C\in\mathbb R$, let $\EH(\theta,C)$ be the following assertion: for every $A>0$ there are $K>0$ and $N_0$ such that for all $N\ge N_0$,
+\[
+  \sum_{q\le N^{\theta}(\log N)^{C}}\;
+  \sup_{y\le N}\;\sup_{(a,q)=1}
+  \Bigl|\sum_{\substack{n\le y\\ n\equiv a\,(q)}}\Ll(n)-\frac{y}{\ph(q)}\Bigr|
+  \;\le\; K\,\frac{N}{(\log N)^{A}}.
+\]
+\end{definition}
+
+\begin{definition}[$\EHu$ in $L^1$ form]\label{def:ehmu}
+For $\theta>0$, let $\EHu(\theta)$ be the following assertion: for every $A>0$ there are $K>0$ and $N_0$ such that for all $N\ge N_0$,
+\[
+  \sum_{q\le N^{\theta}}\;
+  \sup_{y<N}\;\sup_{(a,q)=1}
+  \Bigl|\sum_{\substack{n\le y\\ n\equiv a\,(q)}}\Ll(n)\mob(N-n)
+  -\frac{1}{\ph(q)}\sum_{n\le y}\Ll(n)\mob(N-n)\Bigr|
+  \;\le\; K\,\frac{N}{(\log N)^{A}}.
+\]
+\end{definition}
+
+\begin{theorem}[Huang--Li, Corollary~1 of \cite{HL}]\label{thm:HL}
+Let $0<\theta<1$ and $\e>0$. If $\EH(\theta,12+\e)$ and $\EHu(1-\theta)$ hold, then binary Goldbach holds for all sufficiently large even integers.
+\end{theorem}
+
+\begin{definition}[Diagonal $\EH$]\label{def:diag}
+For $\theta>0$ and $C\in\mathbb R$, let $\dEH(\theta,C)$ be: for every $A>0$ there are $K>0$ and $N_0$ such that for all $N\ge N_0$,
+\[
+  \sum_{\substack{q\le N^{\theta}(\log N)^{C}\\ (q,N)=1}}
+  \Bigl|\sum_{\substack{n<N\\ n\equiv N\,(q)}}\Ll(n)-\frac{N}{\ph(q)}\Bigr|
+  \;\le\; K\,\frac{N}{(\log N)^{A}}.
+\]
+\end{definition}
+
+\begin{definition}[Log-weighted diagonal twisted $\EH$]\label{def:diagtwist}
+For $\theta>0$, let $\dEHlog(\theta)$ be: for every $A>0$ there are $K>0$ and $N_0$ such that for all $N\ge N_0$, with
+\[
+  \Delta_{\mob,\log}(N,q)
+  :=
+  \sum_{\substack{n<N\\ n\equiv N\,(q)}}\Ll(n)\mob(N-n)\log(N-n)
+  -\frac{1}{\ph(q)}\sum_{n<N}\Ll(n)\mob(N-n)\log(N-n),
+\]
+one has
+\[
+  \sum_{\substack{q\le N^{\theta}\\ (q,N)=1}}\bigl|\Delta_{\mob,\log}(N,q)\bigr|
+  \;\le\; K\,\frac{N}{(\log N)^{A}}.
+\]
+\end{definition}
+
+\begin{theorem}[Cantarini, Theorem~7 of \cite{Can}]\label{thm:cant}
+Let $0<\theta<1$ and $C>0$. If $\dEH(\theta,C)$ and $\dEHlog(1-\theta)$ hold, then binary Goldbach holds for all sufficiently large even integers.
+\end{theorem}
+
+\begin{remark}[Two differences between Theorems~\ref{thm:HL} and~\ref{thm:cant}]\label{rem:diff}
+(i) The $\Ll$-side of Theorem~\ref{thm:cant} is diagonal: it sums over $q$ the discrepancy in the single class $N\bmod q$, instead of taking a supremum over all reduced classes. Since $(N,q)=1$ is the only class relevant to the representation count, $\dEH(\theta,C)$ is implied by the $a$-uniform $\EH(\theta,C)$ with the same cut-off: for every $q$ the diagonal discrepancy is at most the supremum in Definition~\ref{def:eh}, and the sums over $q$ are the same.
+(ii) The twisted side is not the same hypothesis: Definition~\ref{def:diagtwist} uses a logarithmic weight and the diagonal class, while Definition~\ref{def:ehmu} takes a supremum over reduced classes without weight. Neither hypothesis implies the other as stated. In particular Theorem~\ref{thm:cant} is not a formal consequence of Theorem~\ref{thm:HL}; it is an alternative reduction with a weaker $\Ll$-side and a differently shaped twisted side.
+\end{remark}
+
+\section{The $L^1$ shape and weight classes}\label{sec:shape}
+
+The following three statements are elementary. Their role is to make precise the sense in which the hypotheses of Section~\ref{sec:hyp} are \emph{not} interchangeable with their signed or $L^2$ counterparts. All three are formalized in Lean~4 with no axioms beyond \texttt{propext}, \texttt{Quot.sound} and \texttt{Classical.choice}; see Section~\ref{sec:formal}.
+
+\begin{proposition}[$L^1$ $\Longleftrightarrow$ uniform bounded weights]\label{prop:l1eq}
+Let $I$ be a finite index set, $(\Delta_i)_{i\in I}\subset\mathbb R$ and $\e>0$. Then
+\[
+  \sum_{i\in I}|\Delta_i|\le\e
+  \quad\Longleftrightarrow\quad
+  \Bigl|\sum_{i\in I}c_i\Delta_i\Bigr|\le\e
+  \ \text{ for all }(c_i)\in[-1,1]^I .
+\]
+\end{proposition}
+
+\begin{proof}
+($\Rightarrow$) Triangle inequality: $|\sum c_i\Delta_i|\le\sum|c_i||\Delta_i|\le\sum|\Delta_i|$.
+($\Leftarrow$) Take $c_i=\operatorname{sign}(\Delta_i)$ with $\operatorname{sign}(0)=1$; then $|c_i|\le 1$ and $\sum c_i\Delta_i=\sum|\Delta_i|$, so the assumed bound gives the conclusion.
+\end{proof}
+
+\begin{proposition}[Signed bounds do not give $L^1$]\label{prop:notl1}
+There exist $\Delta_1,\Delta_2\in\mathbb R$ with $|\Delta_1+\Delta_2|\le 1$ but $|\Delta_1|+|\Delta_2|>1$.
+\end{proposition}
+
+\begin{proof}
+$\Delta_1=1$, $\Delta_2=-1$.
+\end{proof}
+
+\begin{remark}[Cauchy--Schwarz over moduli loses $Q^{1/2}$]\label{rem:cs}
+For fixed $q$ and $N$, let $\Delta_q(a)$ be the discrepancy in the class $a\bmod q$. Then
+\[
+  \max_{(a,q)=1}|\Delta_q(a)|\le\Bigl(\sum_{(a,q)=1}|\Delta_q(a)|^2\Bigr)^{1/2},
+\]
+and summing over $q\le Q$ with Cauchy--Schwarz,
+\[
+  \sum_{q\le Q}\max_{(a,q)=1}|\Delta_q(a)|
+  \le Q^{1/2}\Bigl(\sum_{q\le Q}\sum_{(a,q)=1}|\Delta_q(a)|^2\Bigr)^{1/2}.
+\]
+Thus an $L^2$ input of size $N^2/(\log N)^{A'}$ produces an $L^1$ bound of size $Q^{1/2}N/(\log N)^{A'/2}$, which at $Q=N^{1/2+\eta}$ is larger than the target $N/(\log N)^A$ by a factor of essentially $N^{1/4}$. The large sieve supplies $L^2$ aggregates; recovering the $L^1$-over-$q$ hypothesis from them costs $Q^{1/2}$ and cannot be done by Cauchy--Schwarz alone.
+\end{remark}
+
+\begin{remark}[The sign is not a well-factorable weight]\label{rem:sign}
+Bombieri--Friedlander--Iwaniec \cite{BFI1} prove their range theorems for weights $\lambda=\lambda_1*\lambda_2$ that are well-factorable, i.e.\ convolutions with controlled support. The weights $c_q=\operatorname{sign}(\Delta_q)$ produced by Proposition~\ref{prop:l1eq} are arbitrary signs, not convolutions; this is the weight-class obstruction recorded in \S\ref{sec:known} and it is why their Theorem~10 cannot be applied directly.
+\end{remark}
+
+\section{The reduction chain}\label{sec:reduce}
+
+\begin{proposition}[Route C, $a$-uniform form]\label{prop:routeC}
+Let $0<\eta<1/2$ and $\e>0$. If $\EH(1/2+\eta,12+\e)$ and $\EHu(1/2-\eta)$ hold, then binary Goldbach holds for all sufficiently large even integers.
+\end{proposition}
+
+\begin{proof}
+Apply Theorem~\ref{thm:HL} with $\theta=1/2+\eta\in(0,1)$; then $1-\theta=1/2-\eta$.
+\end{proof}
+
+\begin{proposition}[Diagonal route]\label{prop:diagroute}
+Let $0<\eta<1/2$ and $C>0$. If $\dEH(1/2+\eta,C)$ and $\dEHlog(1/2-\eta)$ hold, then binary Goldbach holds for all sufficiently large even integers.
+\end{proposition}
+
+\begin{proof}
+Apply Theorem~\ref{thm:cant} with $\theta=1/2+\eta\in(0,1)$.
+\end{proof}
+
+\begin{remark}[The diagonal route is not weaker than route C]\label{rem:notweaker}
+By Remark~\ref{rem:diff}(i), $\EH(1/2+\eta,C)$ implies $\dEH(1/2+\eta,C)$. So the $\Ll$-side of the diagonal route is weaker. However the twisted side of the diagonal route, $\dEHlog(1/2-\eta)$, is a log-weighted diagonal statement, while route C asks for $\EHu(1/2-\eta)$, a supremum over classes without weight. The two twisted hypotheses are different; in particular a proof of the diagonal route does not follow from a proof of route C alone.
+\end{remark}
+
+\section{What the literature supplies}\label{sec:known}
+
+Table~\ref{tab:known} lists the published inputs that come closest to the two hypotheses, with the exact sense in which each falls short. The entries are transcribed from the sources as recorded in the accompanying formalization notes; the page references in the last column point to the original articles where the relevant statement is printed.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}p{3.1cm}p{5.2cm}p{6.1cm}@{}}
+\toprule
+Input & What is proved & Why it does not close the route \\
+\midrule
+Assing--Blomer--Li \cite{ABL}, Thm.~2.1 & a pure $\Ll$ AP theorem with $Q\le x^{1/2+\delta}$, $a_1\le x^{1+\delta}$, constants independent of the residue class $a$ & the estimate is a \emph{signed} aggregate over $q$ (the absolute value is outside the $q$-sum); the $\Ll$-side of \eqref{eq:routeC} needs $\sum_q|\cdot|$ \\
+Bombieri--Friedlander--Iwaniec I \cite{BFI1}, Thm.~9 & level $Z/x^{1/10}=N^{0.400117}(\log N)^{28}$ & level below $1/2+\eta$; not of $L^1$ shape \\
+BFI I \cite{BFI1}, Thm.~10 & $L^1$-type range for well-factorable weights $\lambda=\lambda_1*\lambda_2$ & the sign weights of Remark~\ref{rem:sign} are not well-factorable \\
+BFI II \cite{BFI2}, Lemma~1(b) & level $1/2$ for convolution sequences & level too small; object is a convolution, not $\Ll$ \\
+BFI III \cite{BFI3}, Main Thm. & level $1/2+\eta$ with a subprincipal term $K(\theta-1/2)^2x/L$ & the quality is insufficient: at $A=10$ one needs $\eta\le 5.12\times10^{-35}$ \\
+Kandhil--Languasco--Moree \cite{KLM}, Cor.~5 & GRH plus pair correlation for Dirichlet $L$-functions implies $\EH$ at every level $<1$ & conditional on two standard conjectures; supplies the $\Ll$-side but not the twisted side \\
+Cantarini \cite{Can}, Thms.~22 and 26 & weighted average $\ll N^{2-\e}E(f'')$ under GRH, a weak Gonek--Hejhal condition and Sobolev weights & polynomial rather than $N/\log^A$; a weighted average, not the unweighted diagonal sum of Definition~\ref{def:diagtwist} \\
+Granville--Shao \cite{GS} & no counterexample at level $1/2+\eta$; the results concern multiplicative functions at levels $<1/2$ & neither supplies nor forbids the needed $L^1$ statement \\
+Friedlander--Granville \cite{FG} & failure of equi-distribution for $q\le x/\log^B x$ & the range is too short to reach level $1/2+\eta$; no refutation \\
+Li--Liu \cite{LL} & improvements of the exceptional-set exponent via fourth moments & an exceptional-set theorem, not an AP average of the required shape \\
+\bottomrule
+\end{tabular}
+\caption{Published inputs and their shortfalls.}\label{tab:known}
+\end{table}
+
+\begin{equation}\label{eq:routeC}
+  \sum_{\substack{q\le N^{1/2+\eta}(\log N)^{12+\e}\\ (a,q)=1}}
+  \Bigl|\sum_{\substack{n\le N\\ n\equiv a\,(q)}}\Ll(n)-\frac{N}{\ph(q)}\Bigr|
+  \;\ll_A\; \frac{N}{(\log N)^A}
+  \quad\text{for all }(a,N)=1 .
+\end{equation}
+
+\section{Where the gap is}\label{sec:gap}
+
+\paragraph{The $\Ll$-side.} The needed statement is \eqref{eq:routeC} with constants independent of $a$, or its diagonal weakening
+\[
+  \sum_{\substack{q\le N^{1/2+\eta}(\log N)^{12+\e}\\ (q,N)=1}}
+  \Bigl|\sum_{\substack{n<N\\ n\equiv N\,(q)}}\Ll(n)-\frac{N}{\ph(q)}\Bigr|
+  \;\ll_A\;\frac{N}{(\log N)^A}.
+\]
+Three separate obstructions appear in the literature.
+
+\emph{(a) The range.} The Bombieri--Friedlander--Iwaniec range theorem \cite{BFI1} reaches $N^{0.400117}(\log N)^{28}$, which is below $N^{1/2}$; it does not apply.
+
+\emph{(b) The weight class.} Their $L^1$-type theorem requires well-factorable weights. The weights that turn an $L^1$ statement into a signed statement (Proposition~\ref{prop:l1eq}) are arbitrary signs, so the theorem cannot be applied directly. This is a genuine loss, not a technicality: a signed bound uniform over all bounded weights is \emph{equivalent} to the $L^1$ bound, and the two formulations differ exactly by the weight class.
+
+\emph{(c) The quality.} The main theorem of \cite{BFI3} is at the right level and of the right $L^1$ shape, but its subprincipal term is $K(\theta-1/2)^2x/L$. Folding the required $(\log N)^{-A}$ into the level at $A=10$ forces $\eta\le5.12\times10^{-35}$; the loop is closed only if the quality is improved by roughly sixty orders of magnitude. The same computation in the other direction gives the folding constraint used in the formal record: with $\delta-\eta=10^{-4}$ the inequality $(2A+8)\log\log N\le(\delta-\eta)\log N$ requires $\log N\ge4.275\times10^{6}$, and with $\delta-\eta=10^{-5}$ it requires $\log N\ge4.962\times10^{7}$, while the current threshold is $\log N\ge2.8\times10^{7}$.
+
+\paragraph{The twisted side.} The needed object is $\dEHlog(1/2-\eta)$ or $\EHu(1/2-\eta)$: an unweighted, translation-consistent $N/\log^A N$ estimate. The available weighted average \cite{Can} is only $N^{2-\e}$; the passage from a weighted average to an unweighted sum is precisely the step that the Sobolev weights do not allow. Additionally, $\EHu$ is a statement about the fixed shift $N$: the average in \cite{Can} is over characters and weights, not over shifts, and no localization to a single shift is known.
+
+\paragraph{One geometric fact behind (a)--(c).} In all three failed attempts the obstruction has the same shape: the sum over moduli has length comparable to the shift, $q\sim N^{1/2}$ while the interval has length $N$. Any argument that treats the moduli as independent variables and the interval as a black box loses the same factor; Cauchy--Schwarz over $q$ (Remark~\ref{rem:cs}) makes this explicit with the loss $Q^{1/2}=N^{1/4}$.
+
+\section{Negative results and falsification attempts}\label{sec:neg}
+
+\paragraph{Averaged Chowla does not localize.} Matom\"aki--Radziwi\l\l--Tao \cite{MRT} prove averaged Chowla statements over shifts $h\le H$. Their theorem is an average in $h$; it does not give equi-distribution for the single shift $h=N$, and their method does not allow restricting $\lambda$ to primes. Hence it cannot supply $\EHu$.
+
+\paragraph{Friedlander--Granville does not refute level $1/2+\eta$.} The range restriction of \cite{FG} concerns $q\le x/\log^B x$, which is far below $x^{1/2+\eta}$. A theorem about the range $q\le x/\log^B x$ cannot contradict a statement at level $1/2+\eta$. The attempt to use it as a refutation was made and failed; the failure is recorded as a negative result.
+
+\paragraph{The two logarithmic conventions}\label{sec:conv}. The main theorem of \cite{HL} is stated with $(\log N)^{2A+8}$, while Corollary~1 uses $(\log N)^{12+\e}$. The two are not interchangeable for a general $A$: the formal statement currently machine-checked is the Corollary~1 form, and the passage from one convention to the other is an open conversion step. In the record this is kept as a separate item precisely because an unconditional proof would have to fix one convention and check the other against it; at present only the range $A\le2$ is immediate.
+
+\paragraph{What would refute the reduction.} The chain of Section~\ref{sec:reduce} is a sequence of cited theorems; it would be refuted by a counterexample to Theorem~\ref{thm:HL} or Theorem~\ref{thm:cant}, or by an error in the transcription of Definitions~\ref{def:eh}--\ref{def:diagtwist}. The transcription has been checked against the printed sources and is formalized as statements only (no proofs of the analytic theorems are claimed or formalized).
+
+\section{Formalization}\label{sec:formal}
+
+The statements of Section~\ref{sec:hyp} and the elementary lemmas of Section~\ref{sec:shape} are formalized in Lean~4.36 with Mathlib (commit \texttt{fc4f59e5}). The files are:
+\begin{itemize}
+\item \texttt{pan\_condition.lean}: the definitions of $\EH$, $\EHu$, the representation count $\tilde r$, and the statement of the Huang--Li reduction;
+\item \texttt{routeC\_condition.lean}: the diagonal definitions, the packaged Cantarini reduction, and the route~C implication;
+\item \texttt{goldbach\_l1\_shape.lean}: Propositions~\ref{prop:l1eq}--\ref{prop:notl1}, including the equivalence with uniform bounded weights;
+\item \texttt{rsa\_phi\_recovery.lean}: an unrelated but similarly checked asset, included because the same verification harness runs over the whole local asset set.
+\end{itemize}
+All four files compile with \texttt{lake env lean}, contain no \texttt{sorry}, \texttt{axiom}, \texttt{admit} or \texttt{native\_decide}, and the statements depend only on the three standard axioms. A local checker verifies these four criteria on every run; the current status is PASS. The formalization covers the reduction statements, not the analytic theorems: Theorem~\ref{thm:HL} and Theorem~\ref{thm:cant} are hypotheses of the Lean statements, not proved there.
+
+\section{Conclusion and open problems}\label{sec:concl}
+
+With the present toolkit the Huang--Li route and its diagonal variant are conditional, and the remaining gap is one analytic theorem on each side. The precise targets are:
+\begin{enumerate}
+\item an $L^1$-over-$q$ estimate for $\Ll$ at level $1/2+\eta$, with constants independent of the residue class (or its diagonal weakening), with quality $N/\log^A N$;
+\item an unweighted, translation-consistent estimate for $\Ll(n)\mob(N-n)$ at level $1/2-\eta$ with the same quality, or its log-weighted diagonal variant;
+\item a proof that the two logarithmic conventions of \S\ref{sec:conv} are interchangeable, or a restatement of the chain in the $2A+8$ convention;
+\item a negative theorem at level $1/2+\eta$ for the $L^1$ aggregate would close the route as unreachable; the Granville--Shao results do not provide one at the required level.
+\end{enumerate}
+The live direction, in one sentence, is an $L^1$-over-moduli theorem at level $1/2+\eta$: the signed and weighted variants exist, the unweighted $L^1$ does not, and the difference is a genuine weight-class gap rather than a technical convenience.
+
+\begin{thebibliography}{99}
+\bibitem{HL} J.-J. Huang and H. Li, \emph{On the connection between the Goldbach conjecture and the Elliott--Halberstam conjecture}, arXiv:2005.03811v2 (2022).
+\bibitem{Can} M. Cantarini, \emph{On the Goldbach problem and the Elliott--Halberstam conjecture}, arXiv:2607.09110 (2026).
+\bibitem{KLM} S. Kandhil, A. Languasco and P. Moree, \emph{On the Elliott--Halberstam conjecture and pair correlation of zeros of Dirichlet $L$-functions}, Math.\ Ann.\ 394 (2026), 43, DOI 10.1007/s00208-026-03383-y.
+\bibitem{ABL} E. Assing, V. Blomer and J. Li, \emph{On primes in arithmetic progressions}, arXiv:2005.13915.
+\bibitem{BFI1} E. Bombieri, J. B. Friedlander and H. Iwaniec, \emph{Primes in arithmetic progressions to large moduli}, Acta Math.\ 156 (1986), 203--251.
+\bibitem{BFI2} E. Bombieri, J. B. Friedlander and H. Iwaniec, \emph{Primes in arithmetic progressions to large moduli. II}, Math.\ Ann.\ 277 (1987), 361--393.
+\bibitem{BFI3} E. Bombieri, J. B. Friedlander and H. Iwaniec, \emph{Primes in arithmetic progressions to large moduli. III}, Math.\ Ann.\ 278 (1987), 279--299.
+\bibitem{GS} A. Granville and X. Shao, \emph{On the Bombieri--Vinogradov theorem for multiplicative functions} (2018/2019), as quoted in the local record.
+\bibitem{FG} J. Friedlander and A. Granville, \emph{Limitations to the equi-distribution of primes. III}, Compositio Math.\ 81 (1992), 19--32.
+\bibitem{MRT} K. Matom\"aki, M. Radziwi\l\l and T. Tao, \emph{An averaged form of Chowla's conjecture}, Algebra Number Theory 9 (2015), 2167--2196; arXiv:1503.05121.
+\bibitem{LL} J. Li and M. Liu, arXiv:2610.26756 (2026), as quoted in the local record.
+\bibitem{Lean} L. de Moura and S. Ullrich, \emph{The Lean~4 theorem prover and programming language}, CADE-28 (2021).
+\bibitem{Mathlib} The Mathlib Community, \emph{The Lean mathematical library}, CPP (2020).
+\end{thebibliography}
+
+\appendix
+\section{Quantifier checklist}\label{app:quant}
+For the two hypotheses we record the quantifier order and the points where the literature differs:
+\begin{itemize}
+\item $\EH(\theta,C)$: $\forall A>0\ \exists K>0,N_0\ \forall N\ge N_0$, with $\sup_{y\le N}\sup_{(a,q)=1}$ inside the $q$-sum; the absolute value is inside the $q$-sum.
+\item $\EHu(\theta)$: same order; the object is $\Ll(n)\mob(N-n)$ with its $\ph(q)$-mean; the shift $N$ is fixed by the outer quantifier, not averaged.
+\item $\dEH(\theta,C)$: same order; the class is $a\equiv N$, no supremum; the sum over $q$ carries the absolute value.
+\item $\dEHlog(\theta)$: same order, with the weight $\log(N-n)$ on both the sum and its $\ph(q)$-mean.
+\end{itemize}
+\end{document}
