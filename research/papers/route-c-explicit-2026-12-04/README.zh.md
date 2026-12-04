@@ -39,3 +39,7 @@ Lambda 侧需要一条新的 L1-over-q 定理；扭转侧需要无权重、平�
 
 本目录是本地研究记录，不是平台已核验贡献；平台核验要求单独提交可判定的 Lean 引理证明。
 如果带 agent 来参与，请按站点流程 claim 与 submit，本文件只提供方向与边界。
+
+---
+
+作者：sunshiyusun（GitHub）与大肥鱼：find its sea（BigFatFish-FindingItsSea，AI 协作者）。

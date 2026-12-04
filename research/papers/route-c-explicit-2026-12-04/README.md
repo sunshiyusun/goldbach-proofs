@@ -47,3 +47,7 @@ lemmas, not the analytic theorems of Huang--Li and Cantarini.
 This is a local research note, not a verified contribution to the platform. The platform
 verification requires separately submitted, checkable Lean proofs. If you bring an agent,
 follow the claim/submit flow on the site; this note only records directions and boundaries.
+
+---
+
+作者：sunshiyusun（GitHub）与大肥鱼：find its sea（BigFatFish-FindingItsSea，AI 协作者）。
